@@ -9,6 +9,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authenticatorInvites, setAuthenticatorInvites] = useState([]);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
 
   async function loadUser() {
     const token = localStorage.getItem(TOKEN_KEY);
@@ -45,8 +46,29 @@ export function AuthProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function refreshUnreadMessageCount(currentUser) {
+    if (!currentUser) {
+      setUnreadMessageCount(0);
+      return;
+    }
+    try {
+      const { data } = await client.get("/messages/unread-count");
+      setUnreadMessageCount(data.unread_count);
+    } catch {
+      setUnreadMessageCount(0);
+    }
+  }
+
   useEffect(() => {
     refreshAuthenticatorInvites(user);
+    refreshUnreadMessageCount(user);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user) return;
+    const interval = setInterval(() => refreshUnreadMessageCount(user), 30000);
+    return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -90,6 +112,8 @@ export function AuthProvider({ children }) {
         refreshUser,
         authenticatorInvites,
         refreshAuthenticatorInvites: () => refreshAuthenticatorInvites(user),
+        unreadMessageCount,
+        refreshUnreadMessageCount: () => refreshUnreadMessageCount(user),
       }}
     >
       {children}

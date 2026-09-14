@@ -25,6 +25,7 @@ import StarAuctions from "./pages/StarAuctions.jsx";
 import StarAuctionDetail from "./pages/StarAuctionDetail.jsx";
 import Community from "./pages/Community.jsx";
 import PostDetail from "./pages/PostDetail.jsx";
+import Messages from "./pages/Messages.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
@@ -78,6 +79,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <PostDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/messages"
+            element={
+              <ProtectedRoute>
+                <Messages />
               </ProtectedRoute>
             }
           />

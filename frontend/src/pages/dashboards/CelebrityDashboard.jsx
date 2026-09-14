@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import client from "../../api/client.js";
 import ImageUploadField from "../../components/ImageUploadField.jsx";
 import ShareProfileLink from "../../components/ShareProfileLink.jsx";
@@ -376,7 +377,10 @@ export default function CelebrityDashboard() {
             .filter((r) => requestFilter === "all" || r.request_type === requestFilter)
             .map((r) => (
               <div key={r.id} className="card flex items-center justify-between gap-4">
-                <div>
+                {r.reference_image_url && (
+                  <img src={r.reference_image_url} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover" />
+                )}
+                <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -390,6 +394,14 @@ export default function CelebrityDashboard() {
                     <p className="text-sm text-gray-600">{r.message || "(no message)"}</p>
                   </div>
                   <p className="mt-1 text-xs uppercase tracking-wide text-gray-400">{r.status}</p>
+                  {r.offered_amount_kobo > 0 && (
+                    <p className="mt-1 text-xs font-medium text-brand-greenDark">
+                      Offered {formatNaira(r.offered_amount_kobo)}
+                    </p>
+                  )}
+                  <Link to={`/messages?with=${r.fan_id}`} className="mt-1 inline-block text-xs text-brand-green hover:underline">
+                    Message this fan
+                  </Link>
                 </div>
                 {r.status === "pending" && (
                   <div className="flex shrink-0 gap-2">

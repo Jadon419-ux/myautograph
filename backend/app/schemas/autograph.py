@@ -9,6 +9,8 @@ class AutographRequestCreate(BaseModel):
     celebrity_id: int
     message: str = ""
     request_type: AutographRequestType = AutographRequestType.online
+    reference_image_url: str = ""
+    offered_amount_kobo: int = 0
 
 
 class AutographRequestRead(BaseModel):
@@ -18,6 +20,8 @@ class AutographRequestRead(BaseModel):
     message: str
     request_type: AutographRequestType
     status: AutographRequestStatus
+    reference_image_url: str
+    offered_amount_kobo: int
     created_at: datetime
 
 

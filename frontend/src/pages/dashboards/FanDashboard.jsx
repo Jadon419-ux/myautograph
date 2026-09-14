@@ -44,6 +44,8 @@ export default function FanDashboard() {
   const [autographs, setAutographs] = useState([]);
   const [streams, setStreams] = useState([]);
   const [celebrities, setCelebrities] = useState({});
+  const [following, setFollowing] = useState([]);
+  const [requestStatus, setRequestStatus] = useState("");
   const [tickets, setTickets] = useState([]);
   const [transferForms, setTransferForms] = useState({});
   const [transferStatus, setTransferStatus] = useState({});
@@ -101,8 +103,27 @@ export default function FanDashboard() {
     client.get("/star-auctions/mine/bids").then(({ data }) => setMyAuctionBids(data));
   }
 
-  useEffect(() => {
+  function loadRequests() {
     client.get("/autographs/requests/mine").then(({ data }) => setRequests(data));
+  }
+
+  function loadFollowing() {
+    client.get("/social/following/celebrities/details").then(({ data }) => setFollowing(data));
+  }
+
+  async function withdrawRequest(requestId) {
+    setRequestStatus("");
+    try {
+      await client.delete(`/autographs/requests/${requestId}`);
+      loadRequests();
+    } catch (err) {
+      setRequestStatus(err.response?.data?.detail || "Could not withdraw this request.");
+    }
+  }
+
+  useEffect(() => {
+    loadRequests();
+    loadFollowing();
     loadAutographs();
     loadMarketplace();
     loadReviews();
@@ -220,10 +241,14 @@ export default function FanDashboard() {
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold text-brand-charcoal">My autograph requests</h2>
+        {requestStatus && <p className="mt-2 text-sm text-red-600">{requestStatus}</p>}
         <div className="mt-3 space-y-3">
           {requests.map((r) => (
-            <div key={r.id} className="card flex items-center justify-between">
-              <div>
+            <div key={r.id} className="card flex items-center gap-4">
+              {r.reference_image_url && (
+                <img src={r.reference_image_url} alt="" className="h-14 w-14 shrink-0 rounded-md object-cover" />
+              )}
+              <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <p className="font-medium text-brand-charcoal">
                     {celebrities[r.celebrity_id] || `Celebrity #${r.celebrity_id}`}
@@ -239,13 +264,63 @@ export default function FanDashboard() {
                   </span>
                 </div>
                 {r.message && <p className="text-sm text-gray-500">{r.message}</p>}
+                <p className="text-xs text-gray-400">
+                  {r.offered_amount_kobo > 0 ? `Offered ${formatNaira(r.offered_amount_kobo)}` : "No offer attached"}
+                </p>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLES[r.status]}`}>
-                {r.status}
-              </span>
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                <span className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLES[r.status]}`}>
+                  {r.status}
+                </span>
+                {r.status === "pending" && (
+                  <button className="btn-secondary text-xs" onClick={() => withdrawRequest(r.id)}>
+                    Withdraw
+                  </button>
+                )}
+              </div>
             </div>
           ))}
           {requests.length === 0 && <p className="text-sm text-gray-500">No requests yet.</p>}
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold text-brand-charcoal">Following</h2>
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {following.map((c) => (
+            <div key={c.id} className="card flex items-center gap-3">
+              <Link to={`/celebrities/${c.id}`} className="flex flex-1 items-center gap-3 hover:opacity-80">
+                <span className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-brand-gray">
+                  {c.avatar_url || c.profile_image_url ? (
+                    <img
+                      src={c.avatar_url || c.profile_image_url}
+                      alt={c.stage_name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center font-semibold text-gray-400">
+                      {c.stage_name?.[0]?.toUpperCase() || "?"}
+                    </span>
+                  )}
+                </span>
+                <div>
+                  <p className="font-medium text-brand-charcoal">{c.stage_name}</p>
+                  {c.category && <p className="text-xs text-gray-500">{c.category}</p>}
+                </div>
+              </Link>
+              <Link
+                to={`/messages?with=${c.user_id}&name=${encodeURIComponent(c.stage_name)}`}
+                className="btn-secondary shrink-0 text-xs"
+              >
+                Message
+              </Link>
+            </div>
+          ))}
+          {following.length === 0 && (
+            <p className="text-sm text-gray-500">
+              You're not following any celebrities yet. Visit a profile to follow them.
+            </p>
+          )}
         </div>
       </section>
 

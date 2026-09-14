@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import client from "../api/client.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import StreamEmbed from "../components/StreamEmbed.jsx";
@@ -7,6 +7,10 @@ import ImageUploadField from "../components/ImageUploadField.jsx";
 import PostCard from "../components/PostCard.jsx";
 import FollowButton from "../components/FollowButton.jsx";
 import ReviewSection from "../components/ReviewSection.jsx";
+
+function formatNaira(kobo) {
+  return `₦${(kobo / 100).toLocaleString()}`;
+}
 
 export default function CelebrityProfile() {
   const { id } = useParams();
@@ -17,6 +21,8 @@ export default function CelebrityProfile() {
   const [streams, setStreams] = useState([]);
   const [message, setMessage] = useState("");
   const [requestType, setRequestType] = useState("online");
+  const [referenceImageUrl, setReferenceImageUrl] = useState("");
+  const [offeredAmount, setOfferedAmount] = useState("");
   const [requestStatus, setRequestStatus] = useState("");
   const [posts, setPosts] = useState([]);
   const [followedUserIds, setFollowedUserIds] = useState(new Set());
@@ -39,7 +45,7 @@ export default function CelebrityProfile() {
     client.get(`/streams/celebrity/${id}`).then(({ data }) => setStreams(data));
     loadCommunity();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, user?.id]);
 
   async function submitPost(e) {
     e.preventDefault();
@@ -78,8 +84,12 @@ export default function CelebrityProfile() {
         celebrity_id: Number(id),
         message,
         request_type: requestType,
+        reference_image_url: referenceImageUrl,
+        offered_amount_kobo: Math.round(Number(offeredAmount || 0) * 100),
       });
       setMessage("");
+      setReferenceImageUrl("");
+      setOfferedAmount("");
       setRequestStatus("Your request has been sent!");
     } catch (err) {
       setRequestStatus(err.response?.data?.detail || "Could not send request.");
@@ -111,12 +121,22 @@ export default function CelebrityProfile() {
             <h1 className="text-2xl font-semibold text-brand-charcoal">{celebrity.stage_name}</h1>
           </div>
           {user && user.id !== celebrity.user_id && (
-            <FollowButton
-              key={followedCelebrityIds.has(Number(id)).toString()}
-              kind="celebrity"
-              targetId={Number(id)}
-              initialFollowing={followedCelebrityIds.has(Number(id))}
-            />
+            <div className="flex shrink-0 gap-2">
+              {followedCelebrityIds.has(Number(id)) && (
+                <Link
+                  to={`/messages?with=${celebrity.user_id}&name=${encodeURIComponent(celebrity.stage_name)}`}
+                  className="btn-secondary"
+                >
+                  Message
+                </Link>
+              )}
+              <FollowButton
+                key={followedCelebrityIds.has(Number(id)).toString()}
+                kind="celebrity"
+                targetId={Number(id)}
+                initialFollowing={followedCelebrityIds.has(Number(id))}
+              />
+            </div>
           )}
         </div>
         {celebrity.category && (
@@ -170,6 +190,27 @@ export default function CelebrityProfile() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
+            <ImageUploadField
+              label="Reference picture (optional)"
+              value={referenceImageUrl}
+              onUploaded={setReferenceImageUrl}
+            />
+            <div>
+              <label className="label">Name your price (₦, 0 = free request)</label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                className="input-field"
+                placeholder="0"
+                value={offeredAmount}
+                onChange={(e) => setOfferedAmount(e.target.value)}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Held from your wallet until {celebrity.stage_name} accepts or declines. Only
+                charged if the request is fulfilled.
+              </p>
+            </div>
             <button type="submit" className="btn-primary">
               Send request
             </button>

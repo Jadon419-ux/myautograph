@@ -19,6 +19,7 @@ from app.schemas.autograph import (
     AutographVerificationRead,
     PhysicalAutographCreate,
 )
+from app.services.autograph_offers import settle_request_offer
 
 router = APIRouter(prefix="/autographs", tags=["autographs"])
 
@@ -42,16 +43,51 @@ def create_request(
     session: Session = Depends(get_session),
     user: User = Depends(require_role(RoleEnum.fan)),
 ):
+    if payload.offered_amount_kobo < 0:
+        raise HTTPException(status_code=400, detail="Offered amount cannot be negative")
+
+    if payload.offered_amount_kobo > 0:
+        available = user.wallet_balance_kobo - user.wallet_held_kobo
+        if payload.offered_amount_kobo > available:
+            raise HTTPException(
+                status_code=400,
+                detail="Insufficient wallet balance for this offer. Fund your wallet first.",
+            )
+        user.wallet_held_kobo += payload.offered_amount_kobo
+        session.add(user)
+
     request = AutographRequest(
         fan_id=user.id,
         celebrity_id=payload.celebrity_id,
         message=payload.message,
         request_type=payload.request_type,
+        reference_image_url=payload.reference_image_url,
+        offered_amount_kobo=payload.offered_amount_kobo,
     )
     session.add(request)
     session.commit()
     session.refresh(request)
     return request
+
+
+@router.delete("/requests/{request_id}", status_code=204)
+def withdraw_request(
+    request_id: int,
+    session: Session = Depends(get_session),
+    user: User = Depends(require_role(RoleEnum.fan)),
+):
+    request = session.get(AutographRequest, request_id)
+    if not request or request.fan_id != user.id:
+        raise HTTPException(status_code=404, detail="Request not found")
+    if request.status != AutographRequestStatus.pending:
+        raise HTTPException(status_code=400, detail="Only pending requests can be withdrawn")
+
+    if request.offered_amount_kobo > 0:
+        user.wallet_held_kobo -= request.offered_amount_kobo
+        session.add(user)
+
+    session.delete(request)
+    session.commit()
 
 
 @router.get("/requests/mine", response_model=list[AutographRequestRead])
@@ -87,6 +123,9 @@ def update_request_status(
     if not request or request.celebrity_id != profile.id:
         raise HTTPException(status_code=404, detail="Request not found")
 
+    if request.status == AutographRequestStatus.pending and payload.status != AutographRequestStatus.pending:
+        settle_request_offer(session, request, fulfilled=payload.status == AutographRequestStatus.fulfilled)
+
     request.status = payload.status
     session.add(request)
     session.commit()
@@ -108,6 +147,8 @@ def publish_autograph(
         request = session.get(AutographRequest, payload.request_id)
         if not request or request.celebrity_id != profile.id:
             raise HTTPException(status_code=404, detail="Request not found")
+        if request.status == AutographRequestStatus.pending:
+            settle_request_offer(session, request, fulfilled=True)
         request.status = AutographRequestStatus.fulfilled
         session.add(request)
         owner_user_id = request.fan_id
@@ -172,6 +213,8 @@ def log_physical_autograph(
     session.add(autograph)
 
     if request is not None:
+        if request.status == AutographRequestStatus.pending:
+            settle_request_offer(session, request, fulfilled=True)
         request.status = AutographRequestStatus.fulfilled
         session.add(request)
 

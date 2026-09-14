@@ -26,6 +26,7 @@ from app.routers import (
     managers,
     marketplace,
     merchandise,
+    messages,
     payments,
     reviews,
     social,
@@ -118,10 +119,19 @@ def on_startup():
             session.commit()
 
         requests_needing_backfill = session.exec(
-            select(AutographRequest).where(AutographRequest.request_type.is_(None))
+            select(AutographRequest).where(
+                AutographRequest.request_type.is_(None)
+                | AutographRequest.reference_image_url.is_(None)
+                | AutographRequest.offered_amount_kobo.is_(None)
+            )
         ).all()
         for request in requests_needing_backfill:
-            request.request_type = AutographRequestType.online
+            if request.request_type is None:
+                request.request_type = AutographRequestType.online
+            if request.reference_image_url is None:
+                request.reference_image_url = ""
+            if request.offered_amount_kobo is None:
+                request.offered_amount_kobo = 0
             session.add(request)
         if requests_needing_backfill:
             session.commit()
@@ -196,6 +206,7 @@ app.include_router(transport.router)
 app.include_router(withdrawals.router)
 app.include_router(chatbot.router)
 app.include_router(authenticators.router)
+app.include_router(messages.router)
 
 
 @app.get("/health")

@@ -6,6 +6,8 @@ from app.deps import get_current_user
 from app.models.celebrity import CelebrityProfile
 from app.models.social import CelebrityFollow, Comment, FanFollow, Post, PostLike
 from app.models.user import RoleEnum, User
+from app.routers.celebrities import _to_read as _celebrity_to_read
+from app.schemas.celebrity import CelebrityRead
 from app.schemas.social import (
     CommentCreate,
     CommentRead,
@@ -310,6 +312,21 @@ def following_celebrities(
             select(CelebrityFollow).where(CelebrityFollow.follower_user_id == user.id)
         ).all()
     ]
+
+
+@router.get("/following/celebrities/details", response_model=list[CelebrityRead])
+def following_celebrities_details(
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    celebrity_ids = [
+        f.celebrity_id
+        for f in session.exec(
+            select(CelebrityFollow).where(CelebrityFollow.follower_user_id == user.id)
+        ).all()
+    ]
+    profiles = [session.get(CelebrityProfile, cid) for cid in celebrity_ids]
+    return [_celebrity_to_read(session, p) for p in profiles if p is not None]
 
 
 @router.get("/following/users", response_model=list[int])

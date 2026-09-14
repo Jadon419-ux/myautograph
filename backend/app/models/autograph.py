@@ -27,6 +27,8 @@ class AutographRequest(SQLModel, table=True):
     message: str = ""
     request_type: AutographRequestType = AutographRequestType.online
     status: AutographRequestStatus = AutographRequestStatus.pending
+    reference_image_url: str = ""
+    offered_amount_kobo: int = 0
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
