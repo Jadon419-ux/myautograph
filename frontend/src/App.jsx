@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import BrandAccent from "./components/BrandAccent.jsx";
 import Footer from "./components/Footer.jsx";
@@ -16,10 +16,8 @@ import VerifyAutograph from "./pages/VerifyAutograph.jsx";
 import TicketVerify from "./pages/TicketVerify.jsx";
 import AgentSellRequest from "./pages/AgentSellRequest.jsx";
 import AuthenticatorScan from "./pages/AuthenticatorScan.jsx";
-import Marketplace from "./pages/Marketplace.jsx";
 import ShopFromStar from "./pages/ShopFromStar.jsx";
 import ListingDetail from "./pages/ListingDetail.jsx";
-import Merch from "./pages/Merch.jsx";
 import MerchDetail from "./pages/MerchDetail.jsx";
 import StarAuctions from "./pages/StarAuctions.jsx";
 import StarAuctionDetail from "./pages/StarAuctionDetail.jsx";
@@ -60,9 +58,9 @@ export default function App() {
             }
           />
           <Route path="/shop" element={<ShopFromStar />} />
-          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/marketplace" element={<Navigate to="/shop" replace />} />
           <Route path="/marketplace/:id" element={<ListingDetail />} />
-          <Route path="/merch" element={<Merch />} />
+          <Route path="/merch" element={<Navigate to="/shop" replace />} />
           <Route path="/merch/:id" element={<MerchDetail />} />
           <Route path="/star-auctions" element={<StarAuctions />} />
           <Route path="/star-auctions/:id" element={<StarAuctionDetail />} />
