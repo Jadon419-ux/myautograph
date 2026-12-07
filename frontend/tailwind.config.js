@@ -12,6 +12,15 @@ export default {
           charcoal: "#1C1C1E",
           gray: "#F5F5F5",
           border: "#E2E2E4",
+          gold: "#FBC02D",
+          purple: "#5E35B1",
+          ink: "#101512",
+        },
+      },
+      keyframes: {
+        "slide-progress": {
+          from: { transform: "scaleX(0)" },
+          to: { transform: "scaleX(1)" },
         },
       },
       fontFamily: {
