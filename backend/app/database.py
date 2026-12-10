@@ -4,8 +4,12 @@ from sqlmodel import SQLModel, Session, create_engine
 from app.config import settings
 
 database_url = settings.database_url
-if database_url.startswith("postgres://"):
-    database_url = database_url.replace("postgres://", "postgresql://", 1)
+# Name the driver explicitly: SQLAlchemy 2.1 changed the default for plain
+# "postgresql://" URLs from psycopg2 (which we install) to psycopg 3.
+for prefix in ("postgres://", "postgresql://"):
+    if database_url.startswith(prefix):
+        database_url = database_url.replace(prefix, "postgresql+psycopg2://", 1)
+        break
 
 connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
 engine = create_engine(database_url, connect_args=connect_args)
